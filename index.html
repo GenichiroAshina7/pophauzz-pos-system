@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PopHauZz Station — Campus Booth POS</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka (Retro Display) & Inter (Clean UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF3E0',
+            'cream-dark': '#F2E5C9',
+            terracotta: '#C83E2B',
+            'terracotta-dark': '#A63121',
+            mustard: '#F4B942',
+            'mustard-dark': '#D99E26',
+            matcha: '#6B9E3E',
+            'matcha-dark': '#55802F',
+            espresso: '#2B2118',
+            'espresso-light': '#5C4A3D',
+          },
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Subtle retro red-and-cream checkered header strip */
+    .checkered-strip {
+      background-image:
+        linear-gradient(45deg, #C83E2B 25%, transparent 25%),
+        linear-gradient(-45deg, #C83E2B 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #C83E2B 75%),
+        linear-gradient(-45deg, transparent 75%, #C83E2B 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      background-color: #FAF3E0;
+    }
+
+    /* Smooth tap feedback for touchscreens */
+    .tap-scale:active {
+      transform: scale(0.97);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF3E0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D9C8AE;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C83E2B;
+    }
+  </style>
+</head>
+<body class="bg-cream text-espresso font-sans min-h-screen flex flex-col selection:bg-mustard/40">
+
+  <!-- Retro Checkered Accent Strip -->
+  <div class="checkered-strip h-3.5 w-full shrink-0 border-b border-terracotta/20"></div>
+
+  <!-- Top Navigation & Booth Utility Bar -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-espresso/10 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-terracotta text-cream flex items-center justify-center shadow-md shrink-0">
+          <i class="fa-solid fa-fire-flame-curved text-xl text-mustard"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-xl sm:text-2xl leading-tight text-terracotta tracking-tight">
+            PopHauZz Station <span class="text-espresso text-base sm:text-lg font-semibold">POS</span>
+          </h1>
+          <p class="text-xs text-espresso-light font-medium">
+            Good Food. Good Mood. • Campus Booth Money Flow
+          </p>
+        </div>
+      </div>
+
+      <!-- Booth Utility Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openPriceModal()" class="tap-scale inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-cream hover:bg-cream-dark text-espresso font-semibold text-sm border border-espresso/15 transition">
+          <i class="fa-solid fa-tags text-terracotta"></i>
+          <span>Edit Prices</span>
+        </button>
+        <button onclick="exportCSV()" class="tap-scale inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-matcha hover:bg-matcha-dark text-white font-semibold text-sm shadow-sm transition">
+          <i class="fa-solid fa-file-csv"></i>
+          <span>Export CSV</span>
+        </button>
+        <button onclick="openResetModal()" class="tap-scale inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white hover:bg-red-50 text-terracotta font-semibold text-sm border border-terracotta/30 transition">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span class="hidden sm:inline">Reset Data</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Wrapper -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6 flex-grow">
+
+    <!-- 1. MONEY FLOW KPI SUMMARY BAR -->
+    <section aria-label="Money Flow Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Total Revenue -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-espresso/10 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-espresso-light">Total Revenue</p>
+          <p id="kpiTotalRevenue" class="font-display font-bold text-2xl sm:text-3xl text-terracotta mt-1">RM 0.00</p>
+          <p class="text-xs text-espresso-light mt-0.5">Since booth start</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-terracotta/10 text-terracotta flex items-center justify-center text-xl shrink-0">
+          <i class="fa-solid fa-sack-dollar"></i>
+        </div>
+      </div>
+
+      <!-- Total Transactions -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-espresso/10 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-espresso-light">Total Orders</p>
+          <p id="kpiTotalTx" class="font-display font-bold text-2xl sm:text-3xl text-espresso mt-1">0</p>
+          <p id="kpiTotalItems" class="text-xs text-espresso-light mt-0.5">0 items sold</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-mustard/20 text-mustard-dark flex items-center justify-center text-xl shrink-0">
+          <i class="fa-solid fa-receipt"></i>
+        </div>
+      </div>
+
+      <!-- Cash vs DuitNow QR Drawer Split -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-espresso/10 shadow-sm flex flex-col justify-center">
+        <p class="text-xs font-bold uppercase tracking-wider text-espresso-light mb-2">Drawer Reconciliation</p>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-sm">
+            <span class="inline-flex items-center gap-1.5 font-medium text-espresso">
+              <span class="w-2.5 h-2.5 rounded-full bg-matcha"></span> Cash
+            </span>
+            <span id="kpiCashTotal" class="font-bold text-espresso">RM 0.00</span>
+          </div>
+          <div class="flex items-center justify-between text-sm">
+            <span class="inline-flex items-center gap-1.5 font-medium text-espresso">
+              <span class="w-2.5 h-2.5 rounded-full bg-terracotta"></span> DuitNow QR
+            </span>
+            <span id="kpiQrTotal" class="font-bold text-espresso">RM 0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Selling Product -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-espresso/10 shadow-sm flex items-center justify-between">
+        <div class="min-w-0 pr-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-espresso-light">Top Seller</p>
+          <p id="kpiTopProduct" class="font-display font-bold text-xl sm:text-2xl text-espresso mt-1 truncate">—</p>
+          <p id="kpiTopProductMeta" class="text-xs text-matcha-dark font-semibold mt-0.5">No sales yet</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-matcha/15 text-matcha flex items-center justify-center text-xl shrink-0">
+          <i class="fa-solid fa-crown"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MAIN POS WORKSPACE: PRODUCTS (LEFT) & CHECKOUT (RIGHT) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Product Cards + Sales Breakdown -->
+      <div class="lg:col-span-7 space-y-6">
+        <!-- Product Selection Grid -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display font-bold text-xl text-espresso flex items-center gap-2">
+              <i class="fa-solid fa-utensils text-terracotta"></i>
+              Select Products
+            </h2>
+            <span class="text-xs font-medium text-espresso-light bg-cream-dark px-2.5 py-1 rounded-full">
+              Tap card to add +1
+            </span>
+          </div>
+          <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Dynamically rendered product cards -->
+          </div>
+        </div>
+
+        <!-- Product Sales Breakdown (Revenue Progress Bars) -->
+        <div class="bg-white rounded-2xl p-5 border border-espresso/10 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-display font-bold text-lg text-espresso flex items-center gap-2">
+              <i class="fa-solid fa-chart-simple text-matcha"></i>
+              Product Revenue Breakdown
+            </h3>
+            <span class="text-xs font-semibold text-espresso-light">Cumulative MYR</span>
+          </div>
+          <div id="salesBreakdown" class="space-y-3.5">
+            <!-- Dynamically rendered breakdown bars -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Current Order & Checkout Panel -->
+      <div class="lg:col-span-5 lg:sticky lg:top-24">
+        <div class="bg-white rounded-2xl border-2 border-espresso/10 shadow-md overflow-hidden">
+          <!-- Cart Header -->
+          <div class="bg-espresso text-cream px-5 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <i class="fa-solid fa-basket-shopping text-mustard text-lg"></i>
+              <h2 class="font-display font-bold text-lg">Current Order</h2>
+            </div>
+            <span id="nextOrderBadge" class="text-xs font-bold bg-mustard text-espresso px-2.5 py-1 rounded-full">
+              #PHZ-001
+            </span>
+          </div>
+
+          <!-- Cart Items List -->
+          <div class="p-5 space-y-4">
+            <div id="cartList" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+              <!-- Dynamically rendered cart items -->
+            </div>
+
+            <!-- Grand Total Row -->
+            <div class="border-t-2 border-dashed border-espresso/15 pt-3.5 flex items-center justify-between">
+              <span class="font-display font-semibold text-lg text-espresso">Grand Total</span>
+              <span id="cartGrandTotal" class="font-display font-bold text-3xl text-terracotta">RM 0.00</span>
+            </div>
+
+            <!-- Order Channel Selector -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-espresso-light mb-1.5">Order Channel</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btnChannelWalkin" onclick="setChannel('Walk-in')" class="tap-scale py-2.5 px-3 rounded-xl font-semibold text-sm border-2 transition flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-person-walking"></i> Walk-in
+                </button>
+                <button type="button" id="btnChannelPreorder" onclick="setChannel('Pre-Order (WhatsApp)')" class="tap-scale py-2.5 px-3 rounded-xl font-semibold text-sm border-2 transition flex items-center justify-center gap-2">
+                  <i class="fa-brands fa-whatsapp"></i> Pre-Order
+                </button>
+              </div>
+            </div>
+
+            <!-- Payment Method Selector -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-espresso-light mb-1.5">Payment Method</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btnPayQR" onclick="setPaymentMethod('DuitNow QR')" class="tap-scale py-2.5 px-3 rounded-xl font-semibold text-sm border-2 transition flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-qrcode"></i> DuitNow QR
+                </button>
+                <button type="button" id="btnPayCash" onclick="setPaymentMethod('Cash')" class="tap-scale py-2.5 px-3 rounded-xl font-semibold text-sm border-2 transition flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-money-bill-wave"></i> Cash
+                </button>
+              </div>
+            </div>
+
+            <!-- Cash Change Calculator (Only visible when Cash is selected) -->
+            <div id="cashCalculatorBox" class="hidden bg-cream rounded-xl p-3.5 border border-mustard/60 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label for="cashReceivedInput" class="text-xs font-bold uppercase tracking-wider text-espresso">Cash Received (RM)</label>
+                <span id="changeDueDisplay" class="text-sm font-bold text-matcha-dark">Change: RM 0.00</span>
+              </div>
+              <input
+                type="number"
+                id="cashReceivedInput"
+                min="0"
+                step="0.50"
+                placeholder="0.00"
+                oninput="updateCashCalculator()"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-espresso/20 text-lg font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta"
+              />
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="setQuickCash('exact')" class="tap-scale px-2.5 py-1.5 rounded-lg bg-mustard text-espresso font-bold text-xs hover:bg-mustard-dark transition">Exact</button>
+                <button type="button" onclick="setQuickCash(5)" class="tap-scale px-2.5 py-1.5 rounded-lg bg-white border border-espresso/15 text-espresso font-semibold text-xs hover:bg-cream-dark transition">RM5</button>
+                <button type="button" onclick="setQuickCash(10)" class="tap-scale px-2.5 py-1.5 rounded-lg bg-white border border-espresso/15 text-espresso font-semibold text-xs hover:bg-cream-dark transition">RM10</button>
+                <button type="button" onclick="setQuickCash(20)" class="tap-scale px-2.5 py-1.5 rounded-lg bg-white border border-espresso/15 text-espresso font-semibold text-xs hover:bg-cream-dark transition">RM20</button>
+                <button type="button" onclick="setQuickCash(50)" class="tap-scale px-2.5 py-1.5 rounded-lg bg-white border border-espresso/15 text-espresso font-semibold text-xs hover:bg-cream-dark transition">RM50</button>
+              </div>
+            </div>
+
+            <!-- Optional Note / Reference -->
+            <div>
+              <label for="orderNoteInput" class="block text-xs font-bold uppercase tracking-wider text-espresso-light mb-1.5">Note / Ref (Optional)</label>
+              <input
+                type="text"
+                id="orderNoteInput"
+                maxlength="60"
+                placeholder="e.g., Aiman / WA Ref / Extra sauce"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-espresso/15 text-sm text-espresso placeholder:text-espresso-light/60 focus:outline-none focus:ring-2 focus:ring-terracotta"
+              />
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-3 gap-2.5 pt-1">
+              <button type="button" onclick="clearCart()" class="tap-scale col-span-1 py-3.5 px-3 rounded-xl bg-cream hover:bg-cream-dark text-espresso font-bold text-sm border border-espresso/15 transition">
+                Clear
+              </button>
+              <button type="button" id="btnCompleteSale" onclick="completeSale()" class="tap-scale col-span-2 py-3.5 px-4 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-display font-bold text-lg shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fa-solid fa-circle-check"></i>
+                <span>Complete Sale</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TRANSACTION RECORD HISTORY (MONEY FLOW MONITOR) -->
+    <section class="bg-white rounded-2xl border border-espresso/10 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-espresso/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display font-bold text-xl text-espresso flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-terracotta"></i>
+            Transaction Record History
+          </h2>
+          <p class="text-xs text-espresso-light mt-0.5">Live money flow monitor — newest sales appear first</p>
+        </div>
+
+        <!-- Filters & Search -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative flex-grow sm:flex-grow-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-espresso-light/60 text-xs"></i>
+            <input
+              type="text"
+              id="filterSearch"
+              oninput="renderHistory()"
+              placeholder="Search ID or note..."
+              class="w-full sm:w-48 pl-8 pr-3 py-2 rounded-xl bg-cream/70 border border-espresso/15 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta"
+            />
+          </div>
+          <select id="filterProduct" onchange="renderHistory()" class="px-3 py-2 rounded-xl bg-cream/70 border border-espresso/15 text-sm font-medium text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta">
+            <option value="all">All Products</option>
+            <option value="mantou">Mantou Buttermilk</option>
+            <option value="taufufa">Green Tea Taufufa</option>
+            <option value="fries">Fries</option>
+            <option value="combo">Full Combo</option>
+            <option value="combo_mantou_taufufa">Mantou + Green Tea Taufufa</option>
+            <option value="combo_fries_taufufa">Fries + Green Tea Taufufa</option>
+          </select>
+          <select id="filterPayment" onchange="renderHistory()" class="px-3 py-2 rounded-xl bg-cream/70 border border-espresso/15 text-sm font-medium text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta">
+            <option value="all">All Payments</option>
+            <option value="DuitNow QR">DuitNow QR</option>
+            <option value="Cash">Cash</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Responsive Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-cream/80 text-espresso-light text-xs uppercase tracking-wider border-b border-espresso/10">
+              <th class="py-3.5 px-4 font-bold">Order ID</th>
+              <th class="py-3.5 px-4 font-bold">Date &amp; Time</th>
+              <th class="py-3.5 px-4 font-bold">Items Sold</th>
+              <th class="py-3.5 px-4 font-bold">Channel</th>
+              <th class="py-3.5 px-4 font-bold">Payment</th>
+              <th class="py-3.5 px-4 font-bold">Note</th>
+              <th class="py-3.5 px-4 font-bold text-right">Total (MYR)</th>
+              <th class="py-3.5 px-4 font-bold text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody" class="divide-y divide-espresso/10 text-sm">
+            <!-- Dynamically rendered rows -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="text-center py-4 text-xs text-espresso-light border-t border-espresso/10 bg-white/50">
+    PopHauZz Station POS • Data saved locally in your browser • Export CSV at end of day
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Edit Prices Modal -->
+  <div id="priceModal" class="hidden fixed inset-0 z-50 bg-espresso/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-espresso/10 overflow-hidden">
+      <div class="bg-terracotta text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg flex items-center gap-2">
+          <i class="fa-solid fa-tags text-mustard"></i> Edit Product Prices (RM)
+        </h3>
+        <button onclick="closePriceModal()" class="text-white/80 hover:text-white text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="priceForm" onsubmit="savePrices(event)" class="p-5 space-y-4">
+        <div id="priceInputsContainer" class="space-y-3">
+          <!-- Dynamically populated -->
+        </div>
+        <p class="text-xs text-espresso-light">
+          Note: Price updates apply to future orders. Past transaction records remain unchanged for accurate accounting.
+        </p>
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closePriceModal()" class="px-4 py-2.5 rounded-xl bg-cream text-espresso font-semibold text-sm hover:bg-cream-dark transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-bold text-sm shadow-sm transition">Save Prices</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Void Transaction Confirmation Modal -->
+  <div id="voidModal" class="hidden fixed inset-0 z-50 bg-espresso/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl border border-espresso/10 p-6 text-center space-y-4">
+      <div class="w-14 h-14 rounded-full bg-red-100 text-terracotta flex items-center justify-center text-2xl mx-auto">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <div>
+        <h3 class="font-display font-bold text-xl text-espresso">Void Transaction?</h3>
+        <p id="voidModalDesc" class="text-sm text-espresso-light mt-1">
+          This will permanently remove the order and recalculate all product totals and KPIs.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button onclick="closeVoidModal()" class="py-2.5 px-4 rounded-xl bg-cream hover:bg-cream-dark text-espresso font-semibold text-sm transition">Cancel</button>
+        <button onclick="confirmVoidTransaction()" class="py-2.5 px-4 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-bold text-sm shadow-sm transition">Yes, Void It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Reset All Data Confirmation Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-espresso/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl border border-espresso/10 p-6 text-center space-y-4">
+      <div class="w-14 h-14 rounded-full bg-mustard/25 text-terracotta flex items-center justify-center text-2xl mx-auto">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <div>
+        <h3 class="font-display font-bold text-xl text-espresso">Reset All POS Data?</h3>
+        <p class="text-sm text-espresso-light mt-1">
+          All recorded transactions and revenue counters will be cleared to zero. Make sure you have exported your CSV first!
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button onclick="closeResetModal()" class="py-2.5 px-4 rounded-xl bg-cream hover:bg-cream-dark text-espresso font-semibold text-sm transition">Cancel</button>
+        <button onclick="confirmResetAll()" class="py-2.5 px-4 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-bold text-sm shadow-sm transition">Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // Storage Keys
+    const STORAGE_KEY_PRODUCTS = 'pophauzz_pos_products_v1';
+    const STORAGE_KEY_TX = 'pophauzz_pos_transactions_v1';
+    const STORAGE_KEY_COUNTER = 'pophauzz_pos_order_counter_v1';
+
+    // Default Core Products
+    const DEFAULT_PRODUCTS = [
+      {
+        id: 'mantou',
+        name: 'Mantou Buttermilk',
+        price: 5.00,
+        icon: 'fa-bread-slice',
+        badgeBg: 'bg-mustard/25 text-espresso',
+        barColor: 'bg-terracotta',
+        subtitle: 'Crispy golden buns + creamy sauce'
+      },
+      {
+        id: 'taufufa',
+        name: 'Green Tea Taufufa',
+        price: 5.00,
+        icon: 'fa-mug-saucer',
+        badgeBg: 'bg-matcha/20 text-matcha-dark',
+        barColor: 'bg-matcha',
+        subtitle: 'Silky chilled matcha dessert'
+      },
+      {
+        id: 'fries',
+        name: 'Fries',
+        price: 5.00,
+        icon: 'fa-bacon',
+        badgeBg: 'bg-terracotta/15 text-terracotta',
+        barColor: 'bg-mustard',
+        subtitle: 'Golden seasoned crispy fries'
+      },
+      {
+        id: 'combo',
+        name: 'Full Combo',
+        price: 13.00,
+        icon: 'fa-box-open',
+        badgeBg: 'bg-espresso/10 text-espresso',
+        barColor: 'bg-espresso',
+        subtitle: 'Best-value campus bundle'
+      },
+      {
+        id: 'combo_mantou_taufufa',
+        name: 'Mantou + Green Tea Taufufa',
+        price: 9.00,
+        icon: 'fa-utensils',
+        badgeBg: 'bg-terracotta/15 text-terracotta',
+        barColor: 'bg-terracotta-dark',
+        subtitle: 'Mantou Buttermilk + Matcha Taufufa'
+      },
+      {
+        id: 'combo_fries_taufufa',
+        name: 'Fries + Green Tea Taufufa',
+        price: 8.00,
+        icon: 'fa-bowl-food',
+        badgeBg: 'bg-mustard/25 text-espresso',
+        barColor: 'bg-matcha-dark',
+        subtitle: 'Crispy Fries + Matcha Taufufa'
+      }
+    ];
+
+    // Application State
+    let products = [];
+    let transactions = [];
+    let orderCounter = 1;
+    let cart = {}; // { productId: qty }
+    let selectedPayment = 'DuitNow QR';
+    let selectedChannel = 'Walk-in';
+    let pendingVoidId = null;
+
+    // Helper: Format MYR currency
+    function formatRM(amount) {
+      const safe = Number(amount) || 0;
+      return `RM ${safe.toFixed(2)}`;
+    }
+
+    // Helper: Safe rounding to 2 decimal places
+    function round2(num) {
+      return Math.round((num + Number.EPSILON) * 100) / 100;
+    }
+
+    // Load persisted data from localStorage
+    function loadState() {
+      try {
+        const savedProducts = localStorage.getItem(STORAGE_KEY_PRODUCTS);
+        if (savedProducts) {
+          products = JSON.parse(savedProducts);
+          // Merge any newly added default products and sync updated product names
+          DEFAULT_PRODUCTS.forEach(def => {
+            const existing = products.find(p => p.id === def.id);
+            if (!existing) {
+              products.push(JSON.parse(JSON.stringify(def)));
+            } else if (existing.id === 'combo' && existing.name === 'Food Combo') {
+              existing.name = def.name;
+            }
+          });
+        } else {
+          products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        }
+
+        const savedTx = localStorage.getItem(STORAGE_KEY_TX);
+        transactions = savedTx ? JSON.parse(savedTx) : [];
+
+        const savedCounter = localStorage.getItem(STORAGE_KEY_COUNTER);
+        orderCounter = savedCounter ? parseInt(savedCounter, 10) : 1;
+        if (isNaN(orderCounter) || orderCounter < 1) orderCounter = 1;
+      } catch (err) {
+        console.error('Error loading localStorage:', err);
+        products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        transactions = [];
+        orderCounter = 1;
+      }
+    }
+
+    // Save state to localStorage
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
+        localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
+        localStorage.setItem(STORAGE_KEY_COUNTER, String(orderCounter));
+      } catch (err) {
+        console.error('Error saving localStorage:', err);
+        showToast('Warning: Could not save to browser storage.', 'error');
+      }
+    }
+
+    // Compute per-product cumulative stats from all recorded transactions
+    function getProductStats() {
+      const stats = {};
+      products.forEach(p => {
+        stats[p.id] = { units: 0, revenue: 0 };
+      });
+
+      transactions.forEach(tx => {
+        tx.items.forEach(item => {
+          if (!stats[item.id]) {
+            stats[item.id] = { units: 0, revenue: 0 };
+          }
+          stats[item.id].units += item.qty;
+          stats[item.id].revenue = round2(stats[item.id].revenue + item.subtotal);
+        });
+      });
+
+      return stats;
+    }
+
+    // Render KPI Summary Bar
+    function renderKPIs() {
+      const stats = getProductStats();
+      let totalRevenue = 0;
+      let totalItems = 0;
+      let cashTotal = 0;
+      let qrTotal = 0;
+
+      transactions.forEach(tx => {
+        totalRevenue = round2(totalRevenue + tx.total);
+        tx.items.forEach(i => totalItems += i.qty);
+        if (tx.paymentMethod === 'Cash') {
+          cashTotal = round2(cashTotal + tx.total);
+        } else {
+          qrTotal = round2(qrTotal + tx.total);
+        }
+      });
+
+      // Determine top-selling product by revenue (tie-break by units)
+      let topProd = null;
+      let topRev = 0;
+      let topUnits = 0;
+      products.forEach(p => {
+        const s = stats[p.id] || { units: 0, revenue: 0 };
+        if (s.revenue > topRev || (s.revenue === topRev && s.units > topUnits && s.units > 0)) {
+          topProd = p.name;
+          topRev = s.revenue;
+          topUnits = s.units;
+        }
+      });
+
+      document.getElementById('kpiTotalRevenue').textContent = formatRM(totalRevenue);
+      document.getElementById('kpiTotalTx').textContent = transactions.length;
+      document.getElementById('kpiTotalItems').textContent = `${totalItems} item${totalItems === 1 ? '' : 's'} sold`;
+      document.getElementById('kpiCashTotal').textContent = formatRM(cashTotal);
+      document.getElementById('kpiQrTotal').textContent = formatRM(qrTotal);
+
+      if (topProd) {
+        document.getElementById('kpiTopProduct').textContent = topProd;
+        document.getElementById('kpiTopProductMeta').textContent = `${topUnits} sold • ${formatRM(topRev)}`;
+      } else {
+        document.getElementById('kpiTopProduct').textContent = '—';
+        document.getElementById('kpiTopProductMeta').textContent = 'No sales yet';
+      }
+    }
+
+    // Render Product Selection Cards
+    function renderProducts() {
+      const grid = document.getElementById('productGrid');
+      const stats = getProductStats();
+
+      grid.innerHTML = products.map(p => {
+        const inCartQty = cart[p.id] || 0;
+        const pStat = stats[p.id] || { units: 0, revenue: 0 };
+
+        return `
+          <div onclick="addToCart('${p.id}')" class="tap-scale cursor-pointer bg-white rounded-2xl p-4 border-2 ${inCartQty > 0 ? 'border-terracotta shadow-md' : 'border-espresso/10 hover:border-mustard shadow-sm'} transition flex flex-col justify-between relative select-none">
+            ${inCartQty > 0 ? `
+              <span class="absolute -top-2.5 -right-2.5 bg-terracotta text-white font-display font-bold text-xs px-2.5 py-1 rounded-full shadow">
+                ${inCartQty} in cart
+              </span>
+            ` : ''}
+
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl ${p.badgeBg} flex items-center justify-center text-xl shrink-0">
+                  <i class="fa-solid ${p.icon}"></i>
+                </div>
+                <div>
+                  <h3 class="font-display font-bold text-lg text-espresso leading-snug">${p.name}</h3>
+                  <p class="text-xs text-espresso-light">${p.subtitle}</p>
+                </div>
+              </div>
+              <span class="font-display font-bold text-lg text-terracotta whitespace-nowrap">${formatRM(p.price)}</span>
+            </div>
+
+            <!-- Cumulative Stats + Quick +/- Controls -->
+            <div class="mt-4 pt-3 border-t border-espresso/10 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-espresso-light">Sold: <span class="text-espresso font-bold">${pStat.units}</span></p>
+                <p class="text-sm font-bold text-matcha-dark">Total: ${formatRM(pStat.revenue)}</p>
+              </div>
+
+              <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                <button type="button" onclick="updateCartQty('${p.id}', -1)" class="tap-scale w-9 h-9 rounded-xl bg-cream hover:bg-cream-dark text-espresso font-bold flex items-center justify-center border border-espresso/15 transition ${inCartQty === 0 ? 'opacity-40 pointer-events-none' : ''}" aria-label="Decrease ${p.name}">
+                  <i class="fa-solid fa-minus text-xs"></i>
+                </button>
+                <button type="button" onclick="updateCartQty('${p.id}', 1)" class="tap-scale w-9 h-9 rounded-xl bg-mustard hover:bg-mustard-dark text-espresso font-bold flex items-center justify-center shadow-sm transition" aria-label="Increase ${p.name}">
+                  <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render Product Revenue Breakdown Bars
+    function renderSalesBreakdown() {
+      const container = document.getElementById('salesBreakdown');
+      const stats = getProductStats();
+      const totalRev = Object.values(stats).reduce((sum, s) => sum + s.revenue, 0);
+
+      container.innerHTML = products.map(p => {
+        const s = stats[p.id] || { units: 0, revenue: 0 };
+        const pct = totalRev > 0 ? Math.round((s.revenue / totalRev) * 100) : 0;
+
+        return `
+          <div>
+            <div class="flex items-center justify-between text-sm mb-1">
+              <span class="font-semibold text-espresso">${p.name} <span class="text-xs font-normal text-espresso-light">(${s.units} sold)</span></span>
+              <span class="font-bold text-espresso">${formatRM(s.revenue)} <span class="text-xs font-medium text-espresso-light">(${pct}%)</span></span>
+            </div>
+            <div class="w-full h-3 bg-cream rounded-full overflow-hidden border border-espresso/5">
+              <div class="h-full ${p.barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Cart Operations
+    function addToCart(productId) {
+      cart[productId] = (cart[productId] || 0) + 1;
+      renderProducts();
+      renderCart();
+    }
+
+    function updateCartQty(productId, delta) {
+      const next = (cart[productId] || 0) + delta;
+      if (next <= 0) {
+        delete cart[productId];
+      } else {
+        cart[productId] = next;
+      }
+      renderProducts();
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = {};
+      document.getElementById('orderNoteInput').value = '';
+      document.getElementById('cashReceivedInput').value = '';
+      renderProducts();
+      renderCart();
+    }
+
+    function getCartTotal() {
+      return round2(Object.entries(cart).reduce((sum, [id, qty]) => {
+        const p = products.find(item => item.id === id);
+        return sum + (p ? p.price * qty : 0);
+      }, 0));
+    }
+
+    // Render Checkout Cart
+    function renderCart() {
+      const cartList = document.getElementById('cartList');
+      const entries = Object.entries(cart);
+      const grandTotal = getCartTotal();
+
+      document.getElementById('nextOrderBadge').textContent = `#PHZ-${String(orderCounter).padStart(3, '0')}`;
+      document.getElementById('cartGrandTotal').textContent = formatRM(grandTotal);
+      document.getElementById('btnCompleteSale').disabled = entries.length === 0;
+
+      if (entries.length === 0) {
+        cartList.innerHTML = `
+          <div class="py-8 text-center text-espresso-light bg-cream/50 rounded-xl border border-dashed border-espresso/15">
+            <i class="fa-solid fa-cart-plus text-2xl text-espresso-light/50 mb-2"></i>
+            <p class="text-sm font-medium">Cart is empty</p>
+            <p class="text-xs opacity-75">Tap any product card to start an order</p>
+          </div>
+        `;
+      } else {
+        cartList.innerHTML = entries.map(([id, qty]) => {
+          const p = products.find(item => item.id === id);
+          if (!p) return '';
+          const sub = round2(p.price * qty);
+          return `
+            <div class="flex items-center justify-between gap-2 bg-cream/60 rounded-xl p-2.5 border border-espresso/10">
+              <div class="min-w-0">
+                <p class="font-semibold text-sm text-espresso truncate">${p.name}</p>
+                <p class="text-xs text-espresso-light">${formatRM(p.price)} each</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center bg-white rounded-lg border border-espresso/15">
+                  <button type="button" onclick="updateCartQty('${id}', -1)" class="w-7 h-7 flex items-center justify-center text-espresso hover:bg-cream rounded-l-lg">
+                    <i class="fa-solid fa-minus text-[10px]"></i>
+                  </button>
+                  <span class="w-7 text-center text-xs font-bold text-espresso">${qty}</span>
+                  <button type="button" onclick="updateCartQty('${id}', 1)" class="w-7 h-7 flex items-center justify-center text-espresso hover:bg-cream rounded-r-lg">
+                    <i class="fa-solid fa-plus text-[10px]"></i>
+                  </button>
+                </div>
+                <span class="font-bold text-sm text-espresso w-16 text-right">${formatRM(sub)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      updateCashCalculator();
+    }
+
+    // Channel & Payment Selectors
+    function setChannel(channel) {
+      selectedChannel = channel;
+      const btnWalk = document.getElementById('btnChannelWalkin');
+      const btnPre = document.getElementById('btnChannelPreorder');
+
+      const activeClass = 'bg-espresso text-cream border-espresso shadow-sm';
+      const inactiveClass = 'bg-white text-espresso border-espresso/15 hover:bg-cream';
+
+      btnWalk.className = `tap-scale py-2.5 px-3 rounded-xl font-semibold text-sm border-2 transition flex items-center justify-center gap-2 ${channel === 'Walk-in' ? activeClass : inactiveClass}`;
+      btnPre.className = `tap-scale py-2.5 px-3 rounded-xl font-semibold text-sm border-2 transition flex items-center justify-center gap-2 ${channel === 'Pre-Order (WhatsApp)' ? activeClass : inactiveClass}`;
+    }
+
+    function setPaymentMethod(method) {
+      selectedPayment = method;
+      const btnQR = document.getElementById('btnPayQR');
+      const btnCash = document.getElementById('btnPayCash');
+      const calcBox = document.getElementById('cashCalculatorBox');
+
+      const activeQR = 'bg-terracotta text-white border-terracotta shadow-sm';
+      const activeCash = 'bg-matcha text-white border-matcha shadow-sm';
+      const inactiveClass = 'bg-white text-espresso border-espresso/15 hover:bg-cream';
+
+      btnQR.className = `tap-scale py-2.5 px-3 rounded-xl font-semibold text-sm border-2 transition flex items-center justify-center gap-2 ${method === 'DuitNow QR' ? activeQR : inactiveClass}`;
+      btnCash.className = `tap-scale py-2.5 px-3 rounded-xl font-semibold text-sm border-2 transition flex items-center justify-center gap-2 ${method === 'Cash' ? activeCash : inactiveClass}`;
+
+      if (method === 'Cash') {
+        calcBox.classList.remove('hidden');
+        updateCashCalculator();
+      } else {
+        calcBox.classList.add('hidden');
+      }
+    }
+
+    // Cash Change Calculator
+    function setQuickCash(val) {
+      const input = document.getElementById('cashReceivedInput');
+      if (val === 'exact') {
+        input.value = getCartTotal().toFixed(2);
+      } else {
+        input.value = Number(val).toFixed(2);
+      }
+      updateCashCalculator();
+    }
+
+    function updateCashCalculator() {
+      const total = getCartTotal();
+      const raw = parseFloat(document.getElementById('cashReceivedInput').value);
+      const display = document.getElementById('changeDueDisplay');
+
+      if (isNaN(raw) || raw === 0) {
+        display.textContent = 'Change: RM 0.00';
+        display.className = 'text-sm font-bold text-espresso-light';
+        return;
+      }
+
+      const diff = round2(raw - total);
+      if (diff < 0) {
+        display.textContent = `Short: ${formatRM(Math.abs(diff))}`;
+        display.className = 'text-sm font-bold text-terracotta';
+      } else {
+        display.textContent = `Change: ${formatRM(diff)}`;
+        display.className = 'text-sm font-bold text-matcha-dark';
+      }
+    }
+
+    // Complete Sale
+    function completeSale() {
+      const entries = Object.entries(cart);
+      if (entries.length === 0) return;
+
+      const total = getCartTotal();
+      let cashReceived = null;
+      let changeDue = null;
+
+      if (selectedPayment === 'Cash') {
+        const rawCash = parseFloat(document.getElementById('cashReceivedInput').value);
+        if (!isNaN(rawCash) && rawCash > 0) {
+          if (rawCash < total) {
+            showToast('Cash received is less than Grand Total!', 'error');
+            return;
+          }
+          cashReceived = round2(rawCash);
+          changeDue = round2(rawCash - total);
+        }
+      }
+
+      const orderId = `#PHZ-${String(orderCounter).padStart(3, '0')}`;
+      const note = document.getElementById('orderNoteInput').value.trim();
+
+      const items = entries.map(([id, qty]) => {
+        const p = products.find(item => item.id === id);
+        return {
+          id: p.id,
+          name: p.name,
+          qty,
+          unitPrice: p.price,
+          subtotal: round2(p.price * qty)
+        };
+      });
+
+      const tx = {
+        id: orderId,
+        timestamp: new Date().toISOString(),
+        items,
+        total,
+        paymentMethod: selectedPayment,
+        channel: selectedChannel,
+        note,
+        cashReceived,
+        changeDue
+      };
+
+      // Prepend newest transaction
+      transactions.unshift(tx);
+      orderCounter += 1;
+      saveState();
+
+      // Clear cart & re-render all views
+      clearCart();
+      renderKPIs();
+      renderSalesBreakdown();
+      renderHistory();
+
+      showToast(`Sale ${orderId} recorded (${formatRM(total)})!`, 'success');
+    }
+
+    // Render Transaction Record History Table
+    function renderHistory() {
+      const tbody = document.getElementById('historyTableBody');
+      const search = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const prodFilter = document.getElementById('filterProduct').value;
+      const payFilter = document.getElementById('filterPayment').value;
+
+      const filtered = transactions.filter(tx => {
+        if (payFilter !== 'all' && tx.paymentMethod !== payFilter) return false;
+        if (prodFilter !== 'all' && !tx.items.some(i => i.id === prodFilter)) return false;
+        if (search) {
+          const inId = tx.id.toLowerCase().includes(search);
+          const inNote = (tx.note || '').toLowerCase().includes(search);
+          if (!inId && !inNote) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-10 text-center text-espresso-light">
+              <i class="fa-solid fa-receipt text-3xl opacity-30 mb-2 block"></i>
+              ${transactions.length === 0 ? 'No transactions recorded yet. Complete your first sale above!' : 'No transactions match your current filters.'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(tx => {
+        const dt = new Date(tx.timestamp);
+        const dateStr = dt.toLocaleDateString('en-MY', { day: '2-digit', month: 'short', year: 'numeric' });
+        const timeStr = dt.toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+        const itemsHtml = tx.items.map(i =>
+          `<span class="inline-block bg-cream px-2 py-0.5 rounded-md text-xs font-medium text-espresso mr-1 mb-1">${i.qty}× ${i.name}</span>`
+        ).join('');
+
+        const payBadge = tx.paymentMethod === 'DuitNow QR'
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-terracotta/15 text-terracotta"><i class="fa-solid fa-qrcode"></i> DuitNow QR</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-matcha/15 text-matcha-dark"><i class="fa-solid fa-money-bill-wave"></i> Cash</span>`;
+
+        const chanBadge = tx.channel.includes('Pre-Order')
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-green-100 text-green-800"><i class="fa-brands fa-whatsapp"></i> Pre-Order</span>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-cream-dark text-espresso">Walk-in</span>`;
+
+        return `
+          <tr class="hover:bg-cream/40 transition">
+            <td class="py-3.5 px-4 font-display font-bold text-espresso whitespace-nowrap">${tx.id}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-xs text-espresso-light">
+              <div class="font-semibold text-espresso">${timeStr}</div>
+              <div>${dateStr}</div>
+            </td>
+            <td class="py-3.5 px-4 max-w-xs">${itemsHtml}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${chanBadge}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${payBadge}</td>
+            <td class="py-3.5 px-4 text-xs text-espresso-light max-w-[160px] truncate" title="${escapeHtml(tx.note || '')}">
+              ${tx.note ? escapeHtml(tx.note) : '<span class="opacity-40">—</span>'}
+            </td>
+            <td class="py-3.5 px-4 text-right font-display font-bold text-base text-espresso whitespace-nowrap">${formatRM(tx.total)}</td>
+            <td class="py-3.5 px-4 text-center">
+              <button type="button" onclick="openVoidModal('${tx.id}')" class="tap-scale p-2 rounded-lg text-espresso-light hover:text-terracotta hover:bg-red-50 transition" title="Void Transaction">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // ==================== MODALS LOGIC ====================
+
+    // Edit Prices Modal
+    function openPriceModal() {
+      const container = document.getElementById('priceInputsContainer');
+      container.innerHTML = products.map(p => `
+        <div class="flex items-center justify-between gap-3 bg-cream/60 p-3 rounded-xl border border-espresso/10">
+          <label for="price_${p.id}" class="font-semibold text-sm text-espresso">${p.name}</label>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-espresso-light">RM</span>
+            <input
+              type="number"
+              id="price_${p.id}"
+              value="${p.price.toFixed(2)}"
+              min="0.10"
+              step="0.10"
+              required
+              class="w-24 px-2.5 py-1.5 rounded-lg bg-white border border-espresso/20 text-right font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta"
+            />
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('priceModal').classList.remove('hidden');
+    }
+
+    function closePriceModal() {
+      document.getElementById('priceModal').classList.add('hidden');
+    }
+
+    function savePrices(e) {
+      e.preventDefault();
+      products.forEach(p => {
+        const val = parseFloat(document.getElementById(`price_${p.id}`).value);
+        if (!isNaN(val) && val > 0) {
+          p.price = round2(val);
+        }
+      });
+      saveState();
+      closePriceModal();
+      renderProducts();
+      renderCart();
+      showToast('Product prices updated!', 'success');
+    }
+
+    // Void Transaction Modal
+    function openVoidModal(orderId) {
+      pendingVoidId = orderId;
+      document.getElementById('voidModalDesc').textContent = `Remove ${orderId} from records and recalculate all product totals and KPIs?`;
+      document.getElementById('voidModal').classList.remove('hidden');
+    }
+
+    function closeVoidModal() {
+      pendingVoidId = null;
+      document.getElementById('voidModal').classList.add('hidden');
+    }
+
+    function confirmVoidTransaction() {
+      if (!pendingVoidId) return;
+      const voidedId = pendingVoidId;
+      transactions = transactions.filter(tx => tx.id !== voidedId);
+      saveState();
+      closeVoidModal();
+      renderKPIs();
+      renderProducts();
+      renderSalesBreakdown();
+      renderHistory();
+      showToast(`Transaction ${voidedId} voided.`, 'info');
+    }
+
+    // Reset All Data Modal
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    function confirmResetAll() {
+      transactions = [];
+      orderCounter = 1;
+      cart = {};
+      saveState();
+      closeResetModal();
+      clearCart();
+      renderKPIs();
+      renderProducts();
+      renderSalesBreakdown();
+      renderHistory();
+      showToast('All transaction data has been reset.', 'info');
+    }
+
+    // ==================== EXPORT CSV ====================
+    function exportCSV() {
+      if (transactions.length === 0) {
+        showToast('No transactions to export yet.', 'error');
+        return;
+      }
+
+      try {
+        const headers = ['Order ID', 'Date', 'Time', 'Items Sold', 'Channel', 'Payment Method', 'Note', 'Total (MYR)'];
+        const rows = transactions.map(tx => {
+          const dt = new Date(tx.timestamp);
+          const dateStr = dt.toLocaleDateString('en-MY');
+          const timeStr = dt.toLocaleTimeString('en-MY', { hour12: false });
+          const itemsStr = tx.items.map(i => `${i.qty}x ${i.name} (RM${i.subtotal.toFixed(2)})`).join('; ');
+          return [
+            tx.id,
+            dateStr,
+            timeStr,
+            itemsStr,
+            tx.channel,
+            tx.paymentMethod,
+            tx.note || '',
+            tx.total.toFixed(2)
+          ].map(field => `"${String(field).replace(/"/g, '""')}"`).join(',');
+        });
+
+        const csvContent = [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const today = new Date().toISOString().slice(0, 10);
+        link.href = url;
+        link.setAttribute('download', `PopHauZz_POS_Sales_${today}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        showToast('CSV exported successfully!', 'success');
+      } catch (err) {
+        console.error('CSV export error:', err);
+        showToast('Failed to export CSV.', 'error');
+      }
+    }
+
+    // ==================== TOAST NOTIFICATIONS ====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const colors = {
+        success: 'bg-espresso text-cream border-l-4 border-matcha',
+        error: 'bg-terracotta text-white border-l-4 border-mustard',
+        info: 'bg-espresso text-cream border-l-4 border-mustard'
+      };
+      const icons = {
+        success: 'fa-circle-check text-matcha',
+        error: 'fa-circle-exclamation text-mustard',
+        info: 'fa-circle-info text-mustard'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span>${message}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      setChannel('Walk-in');
+      setPaymentMethod('DuitNow QR');
+      renderKPIs();
+      renderProducts();
+      renderSalesBreakdown();
+      renderCart();
+      renderHistory();
+    });
+  </script>
+</body>
+</html>
